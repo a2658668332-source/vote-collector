@@ -7,7 +7,11 @@ import path from 'node:path';
 const VOTE_URL = 'https://ai-contest-vote-06682.app.workbuddy.host/?sharecode=ZY637YTM2G&shareId=4c16f31f49dc438d9106fa589db2838f';
 const PUSH_URL = 'https://toupiao-czm.pages.dev/api/push';
 const CHROME = process.env.CHROME || 'google-chrome';
-const KEY = process.env.PUSH_KEY;
+// 身份令牌：GitHub 每次签发，网站验证是本仓库才收
+async function token() {
+  const r = await fetch(process.env.ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=toupiao-czm', { headers: { Authorization: 'Bearer ' + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN } });
+  return (await r.json()).value;
+}
 const ROUND_MS = Number(process.env.ROUND_MS || 9.5 * 60 * 1000);
 const PROF = path.join(os.tmpdir(), 'czm-profile');
 
@@ -23,7 +27,7 @@ async function once() {
   for (const m of dom.matchAll(/data-vcount="(\d+)">★\s*(\d+)\s*票/g)) stats[m[1]] = Number(m[2]);
   const voters = Number((dom.match(/id="sVoters">(\d+)/) || [])[1] || 0);
   if (Object.keys(stats).length < 27 || !voters) return console.log(`没读全：${Object.keys(stats).length} 人，投票人数 ${voters}`);
-  const r = await fetch(PUSH_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-push-key': KEY, 'User-Agent': 'czm-collector/1.0' }, body: JSON.stringify({ stats, voters }) });
+  const r = await fetch(PUSH_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await token(), 'User-Agent': 'czm-collector/1.0' }, body: JSON.stringify({ stats, voters }) });
   console.log(new Date().toISOString(), r.status, voters, '人投票，陈志明', stats[14], '票', await r.text());
 }
 

@@ -9,6 +9,9 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
@@ -16,5 +19,3 @@ jobs:
         with:
           node-version: 22
       - run: node collect.mjs
-        env:
-          PUSH_KEY: ${{ secrets.PUSH_KEY }}
