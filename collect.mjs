@@ -31,7 +31,10 @@ async function once() {
   console.log(new Date().toISOString(), r.status, voters, '人投票，陈志明', stats[14], '票', await r.text());
 }
 
-const end = Date.now() + ROUND_MS;
+// 比赛 12 月 2 日结束，北京时间 12 月 3 日 0 点起不再采集
+const STOP_AT = Date.parse('2026-12-03T00:00:00+08:00');
+if (Date.now() >= STOP_AT) { console.log('比赛已结束，不再采集'); process.exit(0); }
+const end = Math.min(Date.now() + ROUND_MS, STOP_AT);
 while (true) {
   const t0 = Date.now();
   try { await once(); } catch (e) { console.log('出错：', e.message); }
