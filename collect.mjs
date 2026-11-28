@@ -1,5 +1,5 @@
 // 云端采集：打开大赛官方投票页（无窗口 Chrome），读每位选手票数，传到拉票页存档。
-// 一轮跑约 9 分半，每分钟采一次；GitHub 定时任务每 10 分钟启动一轮。
+// 一轮连跑约 5 小时 40 分，每分钟采一次；跑完自己再启动下一轮，接力不断（GitHub 定时任务常常几小时才跑一次，只当备用）。
 import { execFile } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,7 +12,7 @@ async function token() {
   const r = await fetch(process.env.ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=toupiao-czm', { headers: { Authorization: 'Bearer ' + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN } });
   return (await r.json()).value;
 }
-const ROUND_MS = Number(process.env.ROUND_MS || 9.5 * 60 * 1000);
+const ROUND_MS = Number(process.env.ROUND_MS || 340 * 60 * 1000);
 const PROF = path.join(os.tmpdir(), 'czm-profile');
 
 function dump() {
@@ -40,4 +40,12 @@ while (true) {
   try { await once(); } catch (e) { console.log('出错：', e.message); }
   if (Date.now() + 60000 > end) break;
   await new Promise(r => setTimeout(r, Math.max(5000, 60000 - (Date.now() - t0))));
+}
+// 接力：比赛没结束就启动下一轮（用本次运行自带的令牌，只能动这个仓库）
+if (Date.now() < STOP_AT && process.env.GH_TOKEN) {
+  const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/workflows/collect.yml/dispatches`, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'czm-collector/1.0' },
+    body: JSON.stringify({ ref: process.env.GITHUB_REF_NAME || 'main' })
+  });
+  console.log('启动下一轮：', r.status);
 }

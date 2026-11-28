@@ -1,8 +1,10 @@
 name: 采集投票数
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
 concurrency:
   group: collect
   cancel-in-progress: false
@@ -12,10 +14,13 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    timeout-minutes: 14
+      actions: write
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: node collect.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
